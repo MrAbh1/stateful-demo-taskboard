@@ -1,0 +1,5 @@
+[project]
+name = "taskboard-api"
+version = "0.1.0"
+description = "Minimal FastAPI task service used as a Stateful demo substrate."
+dependencies = ["fastapi>=0.110", "sqlalchemy>=2.0", "pyjwt>=2.8", "pydantic>=2"]
