@@ -1,12 +1,13 @@
 """Task list / detail routes.
 
-Performance note: when loading tasks for display, the route walks each task to
-read project name and owner email. Be aware of N+1 query patterns here.
+Performance: list_tasks uses joinedload on Task.project and Project.owner so
+a single query with two LEFT OUTER JOINs replaces N+1 separate queries.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
+from sqlalchemy.orm import joinedload
 
 from app.db import get_session
-from app.models.task import Task
+from app.models.task import Task, Project
 
 router = APIRouter()
 
@@ -15,15 +16,18 @@ router = APIRouter()
 def list_tasks(user_id: int):
     """Return tasks visible to user_id with project + owner info."""
     with get_session() as s:
-        # NOTE: bare query — relationship loading not specified.
-        tasks = s.query(Task).all()
+        tasks = (
+            s.query(Task)
+            .options(joinedload(Task.project).joinedload(Project.owner))
+            .all()
+        )
         return [
             {
                 "id": t.id,
                 "title": t.title,
                 "status": t.status,
-                "project_name": t.project.name,        # triggers query per task
-                "owner_email": t.project.owner.email,  # triggers query per task
+                "project_name": t.project.name,
+                "owner_email": t.project.owner.email,
             }
             for t in tasks
         ]
